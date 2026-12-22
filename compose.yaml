@@ -1,0 +1,12 @@
+services:
+  clinic:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./clinic_docs:/code/clinic_docs:ro
+      - clinic_data:/data
+    environment:
+      CLINIC_DB: /data/clinic.db
+volumes:
+  clinic_data:

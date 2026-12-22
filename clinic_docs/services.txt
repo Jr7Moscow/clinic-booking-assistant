@@ -1,0 +1,6 @@
+Clinic information (DEMO DATA ONLY)
+The clinic is open Sunday through Thursday, 09:00 to 17:00.
+العيادة مفتوحة من الأحد إلى الخميس من الساعة ٩ صباحاً إلى ٥ مساءً.
+General consultation costs 300 EGP. الاستشارة العامة ٣٠٠ جنيه.
+Appointments are 30 minutes. مدة الكشف ٣٠ دقيقة.
+For emergencies, contact local emergency services. في الطوارئ اتصل بخدمات الطوارئ المحلية.

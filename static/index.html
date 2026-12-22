@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Clinic Booking Assistant</title>
+  <style>
+    :root { --ink:#17324d; --teal:#087c8c; --bg:#eef4f7; --line:#d8e4ea; }
+    * { box-sizing:border-box; }
+    body { margin:0; font:16px/1.45 system-ui,sans-serif; background:var(--bg); color:var(--ink); }
+    main { max-width:880px; margin:28px auto; padding:0 16px 40px; }
+    .card { background:white; border:1px solid var(--line); border-radius:18px; padding:22px; margin-bottom:18px; box-shadow:0 8px 28px rgba(23,50,77,.08); }
+    h1,h2 { margin-top:0; } h1 { margin-bottom:6px; } h2 { font-size:20px; }
+    .subtitle { margin-top:0; color:#627587; }
+    .key-row { display:grid; grid-template-columns:150px 1fr auto; gap:10px; }
+    input,select,button { width:100%; min-height:44px; border:1px solid #b7c7d1; border-radius:9px; padding:10px 12px; font:inherit; }
+    button { width:auto; background:var(--teal); color:white; border:0; cursor:pointer; font-weight:700; }
+    button:disabled { opacity:.55; cursor:not-allowed; }
+    #messages { min-height:220px; max-height:420px; overflow:auto; border:1px solid var(--line); border-radius:12px; padding:14px; background:#fbfdfe; }
+    .message { margin:10px 0; padding:12px 14px; border-radius:12px; max-width:85%; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .user { margin-left:auto; background:#dff1f4; }
+    .assistant { background:#edf1f5; }
+    .composer { display:grid; grid-template-columns:1fr auto; gap:10px; margin-top:12px; }
+    .booking-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; }
+    pre { white-space:pre-wrap; overflow-wrap:anywhere; background:#eff6f8; padding:12px; border-radius:9px; }
+    small { color:#66798a; }
+    @media(max-width:680px) { .key-row,.booking-grid { grid-template-columns:1fr; } .message { max-width:95%; } }
+  </style>
+</head>
+<body>
+<main>
+  <div class="card">
+    <h1>Clinic Booking Assistant</h1>
+    <p class="subtitle">Bilingual Arabic/English demo assistant for clinic documents.</p>
+    <div class="key-row">
+      <select id="provider" aria-label="AI provider">
+        <option value="gemini">Gemini</option>
+        <option value="openai">OpenAI</option>
+      </select>
+      <input id="key" type="password" autocomplete="off" placeholder="Provider API key (kept only in this page)">
+      <button id="connect" type="button">Connect</button>
+    </div>
+    <small id="connection">No AI key connected. The app can still show no-answer and booking behavior.</small>
+  </div>
+
+  <section class="card">
+    <h2>Ask a question | اسأل سؤالاً</h2>
+    <div id="messages" aria-live="polite">
+      <div class="message assistant">Ready. Ask about clinic hours, fees, appointments, or services.</div>
+    </div>
+    <form id="chat" class="composer">
+      <input id="question" maxlength="2000" required placeholder="What are the clinic hours? / ما هي مواعيد العيادة؟">
+      <button id="send" type="submit">Send</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Book a slot | حجز موعد</h2>
+    <div class="booking-grid">
+      <input id="patient" maxlength="100" placeholder="Demo patient name">
+      <input id="date" type="date">
+      <button id="find" type="button">Find available slots</button>
+      <select id="slot" aria-label="Available slot"></select>
+      <button id="book" type="button">Confirm booking</button>
+    </div>
+    <pre id="bookingResult" aria-live="polite"></pre>
+  </section>
+</main>
+<script>
+let providerKey = "";
+const $ = id => document.getElementById(id);
+async function call(url, options = {}) {
+  const response = await fetch(url, options);
+  const body = await response.json();
+  if (!response.ok) throw new Error(typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail));
+  return body;
+}
+function post(body, includeKey = false) {
+  const headers = {"Content-Type":"application/json"};
+  if (includeKey && providerKey) headers["X-Provider-Key"] = providerKey;
+  return {method:"POST", headers, body:JSON.stringify(body)};
+}
+function addMessage(text, role) {
+  const node = document.createElement("div");
+  node.className = "message " + role;
+  node.textContent = text;
+  $("messages").appendChild(node);
+  $("messages").scrollTop = $("messages").scrollHeight;
+}
+$("connect").addEventListener("click", () => {
+  providerKey = $("key").value.trim();
+  $("key").value = "";
+  $("connection").textContent = providerKey
+    ? $("provider").value === "gemini"
+      ? "Gemini key connected for this page session."
+      : "OpenAI key connected for this page session."
+    : "No AI key connected.";
+});
+$("chat").addEventListener("submit", async event => {
+  event.preventDefault();
+  const question = $("question").value.trim();
+  if (!question) return;
+  addMessage(question, "user");
+  $("question").value = "";
+  $("send").disabled = true;
+  try {
+    const result = await call("/api/chat", post({
+      question,
+      provider: $("provider").value
+    }, true));
+    const sources = result.citations.map(c => `${c.source}:${c.line}`).join(", ");
+    addMessage(result.answer + (sources ? "\n\nSources: " + sources : ""), "assistant");
+  } catch (error) {
+    addMessage("Error: " + error.message, "assistant");
+  } finally {
+    $("send").disabled = false;
+  }
+});
+$("find").addEventListener("click", async () => {
+  try {
+    const result = await call("/api/slots?date=" + encodeURIComponent($("date").value));
+    $("slot").replaceChildren(...result.slots.map(slot => {
+      const option = document.createElement("option");
+      option.value = slot;
+      option.textContent = slot.replace("T", " ");
+      return option;
+    }));
+    $("bookingResult").textContent = result.slots.length + " available slots";
+  } catch (error) {
+    $("bookingResult").textContent = error.message;
+  }
+});
+$("book").addEventListener("click", async () => {
+  try {
+    const result = await call("/api/book", post({
+      patient:$("patient").value,
+      slot:$("slot").value
+    }));
+    $("bookingResult").textContent = "Confirmed booking #" + result.id + " at " + result.slot;
+    $("find").click();
+  } catch (error) {
+    $("bookingResult").textContent = error.message;
+  }
+});
+</script>
+</body>
+</html>
