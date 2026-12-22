@@ -1,0 +1,4 @@
+This demo clinic accepts no insurance plans.
+A general consultation costs 300 EGP.
+A dentistry visit costs 500 EGP.
+A dermatology consultation costs 450 EGP.

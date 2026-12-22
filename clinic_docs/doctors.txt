@@ -1,0 +1,6 @@
+Nile Family Clinic has three demo doctors.
+Dr. Mona Adel is a general practitioner. Cardiology consultation with Dr. Mona Adel requires an appointment.
+Dr. Karim Hassan is a dentist.
+Dr. Sara Nabil is a dermatologist.
+The clinic is located at 10 Nile Street, Cairo. This is fictional demo location data.
+The clinic accepts no walk-in emergency cases; emergency patients should contact local emergency services.

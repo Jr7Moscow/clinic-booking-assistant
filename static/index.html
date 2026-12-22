@@ -21,9 +21,10 @@
     .assistant { background:#edf1f5; }
     .composer { display:grid; grid-template-columns:1fr auto; gap:10px; margin-top:12px; }
     .booking-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; }
+    .test-grid { display:grid; grid-template-columns:180px 1fr auto; gap:12px; }
     pre { white-space:pre-wrap; overflow-wrap:anywhere; background:#eff6f8; padding:12px; border-radius:9px; }
     small { color:#66798a; }
-    @media(max-width:680px) { .booking-grid { grid-template-columns:1fr; } .message { max-width:95%; } }
+    @media(max-width:680px) { .booking-grid,.test-grid { grid-template-columns:1fr; } .message { max-width:95%; } }
   </style>
 </head>
 <body>
@@ -55,8 +56,23 @@
     </div>
     <pre id="bookingResult" aria-live="polite"></pre>
   </section>
+
+  <details class="card">
+    <summary>AI test connection</summary>
+    <p><small>Optional. Enter a temporary key to test real Gemini or OpenAI responses. It is kept only in this browser page and sent by the API request.</small></p>
+    <div class="test-grid">
+      <select id="provider" aria-label="AI provider">
+        <option value="gemini">Gemini</option>
+        <option value="openai">OpenAI</option>
+      </select>
+      <input id="key" type="password" autocomplete="off" placeholder="Temporary provider API key">
+      <button id="connect" type="button">Connect</button>
+    </div>
+    <small id="connection">No test key connected.</small>
+  </details>
 </main>
 <script>
+let providerKey = "";
 const $ = id => document.getElementById(id);
 async function call(url, options = {}) {
   const response = await fetch(url, options);
@@ -64,8 +80,9 @@ async function call(url, options = {}) {
   if (!response.ok) throw new Error(typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail));
   return body;
 }
-function post(body) {
+function post(body, includeKey = false) {
   const headers = {"Content-Type":"application/json"};
+  if (includeKey && providerKey) headers["X-Provider-Key"] = providerKey;
   return {method:"POST", headers, body:JSON.stringify(body)};
 }
 function addMessage(text, role) {
@@ -75,6 +92,15 @@ function addMessage(text, role) {
   $("messages").appendChild(node);
   $("messages").scrollTop = $("messages").scrollHeight;
 }
+$("connect").addEventListener("click", () => {
+  providerKey = $("key").value.trim();
+  $("key").value = "";
+  $("connection").textContent = providerKey
+    ? $("provider").value === "gemini"
+      ? "Gemini test key connected for this page session."
+      : "OpenAI test key connected for this page session."
+    : "No test key connected.";
+});
 $("chat").addEventListener("submit", async event => {
   event.preventDefault();
   const question = $("question").value.trim();
@@ -85,8 +111,8 @@ $("chat").addEventListener("submit", async event => {
   try {
     const result = await call("/api/chat", post({
       question,
-      provider: "gemini"
-    }));
+      provider: $("provider").value
+    }, true));
     const sources = result.citations.map(c => `${c.source}:${c.line}`).join(", ");
     addMessage(result.answer + (sources ? "\n\nSources: " + sources : ""), "assistant");
   } catch (error) {

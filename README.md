@@ -25,9 +25,11 @@ Open http://127.0.0.1:8000.
 
 API docs: http://127.0.0.1:8000/docs.
 
-## API testing
+## Live testing
 
-Open http://127.0.0.1:8000/docs to call the API directly.
+Open the public test link, try the chat and booking forms, and optionally expand **AI test connection** to enter a temporary Gemini or OpenAI key. The key is retained only in browser memory for the page session.
+
+API testing is also available through http://127.0.0.1:8000/docs.
 
 Example chat request:
 
