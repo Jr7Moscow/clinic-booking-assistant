@@ -272,7 +272,7 @@ def health():
     return {
         "status": "ok",
         "providers": ["gemini", "openai"],
-        "key_storage": "browser_session_only",
+        "key_storage": "request_header_only",
     }
 
 

@@ -5,7 +5,7 @@ A bilingual Arabic/English, document-grounded clinic assistant built with FastAP
 ## Features
 
 - Gemini and OpenAI-compatible chat-completions providers
-- API keys entered only in the browser session; no `.env` key is required
+- Optional API-key authentication through the `X-Provider-Key` request header
 - Citation-backed answers from clinic documents
 - Explicit no-answer behavior for unsupported questions
 - SQLite appointment booking with conflict prevention
@@ -25,16 +25,20 @@ Open http://127.0.0.1:8000.
 
 API docs: http://127.0.0.1:8000/docs.
 
-## Test real AI
+## API testing
 
-1. Start the app.
-2. Choose Gemini or OpenAI.
-3. Enter your own key in the password field and select **Connect**.
-4. Ask: `What are the clinic hours?`
-5. Ask: `ما هي تكلفة الاستشارة؟`
-6. Ask an unsupported question such as `Does the clinic offer MRI?`
+Open http://127.0.0.1:8000/docs to call the API directly.
 
-The browser clears the key input and keeps the key only in JavaScript memory for the page session. It is sent as an HTTP request header and is never written to `.env`, SQLite, or the repository. Reloading or closing the page discards it.
+Example chat request:
+
+```json
+{
+  "question": "What are the clinic hours?",
+  "provider": "gemini"
+}
+```
+
+Provide a Gemini or OpenAI key only through the `X-Provider-Key` header when calling the API. Without a key, the service explicitly reports that AI is not connected. Keys are not stored in `.env`, SQLite, or the repository.
 
 ## Test
 
@@ -48,7 +52,7 @@ python -m pytest -q
 docker compose up --build
 ```
 
-The container does not require an API key. Use the browser to provide a key at test time.
+The container runs the document and booking features without an API key. Add a key through the API header only when testing generated AI answers.
 
 ## Security and scope
 
